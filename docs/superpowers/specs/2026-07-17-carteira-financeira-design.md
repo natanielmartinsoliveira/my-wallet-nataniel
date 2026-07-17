@@ -24,19 +24,17 @@ um teste anterior não relacionado ("fornecedores") — serve apenas de
 referência de convenção (login/register via `Accept: application/json`,
 Sanctum bearer token), não define os endpoints deste projeto.
 
-**Restrições operacionais**:
-
-1. O ambiente onde este código é escrito não tem PHP, Composer funcional
-   nem Docker CLI acessíveis. Todo o código é escrito "a frio", sem rodar
-   `artisan`, `composer require/install` ou `docker compose up`. O usuário
-   roda os containers e a suíte de testes no seu WSL/Docker e reporta
-   falhas para correção.
-2. A raiz do repositório pai (`docker-compose.yml`, `php.dockerfile`,
-   `confs/`) está em modo somente-leitura neste ambiente (restrição de
-   permissão do compartilhamento WSL↔Windows). `projects/my-wallet/` é
-   totalmente gravável e é tratado como o repositório git de trabalho desta
-   entrega. As 3 alterações necessárias na raiz (ver seção Infraestrutura)
-   são entregues como conteúdo pronto para o usuário colar manualmente.
+**Ambiente de execução**: o acesso direto via caminho UNC do Windows
+(`\\wsl.localhost\...`) não tinha permissão de escrita na raiz do
+repositório porque o diretório era originalmente `root:root` — corrigido
+via `chown -R nataniel:nataniel` pelo usuário. Além disso, dentro do WSL há
+Docker rodando (outros containers de outro projeto já ativos, sem conflito
+de porta com este compose) e um PHP/Composer nativos (Laravel Herd,
+PHP 8.5) via `wsl.exe -d Ubuntu-24.04 -- bash -lc "..."`. Isso permite
+efetivamente rodar `docker compose build/up`, `composer install`,
+`artisan migrate` e `artisan test` durante a implementação, não só escrever
+código — o resultado é validado antes da entrega, não apenas por leitura
+de código.
 
 ## Objetivo
 
@@ -54,7 +52,7 @@ persistência em ledger auditável no MySQL do compose.
 - Idempotency-Key em requisições de API (mencionado como possível evolução,
   não implementado).
 
-## Infraestrutura (ajustes necessários — aplicados manualmente pelo usuário)
+## Infraestrutura (ajustes necessários)
 
 - `docker-compose.yml`: serviço `php` passa a usar `php:8.3-fpm` e o
   `entrypoint`/`command` aponta para `/var/www/projects/my-wallet` em vez de
@@ -71,6 +69,9 @@ persistência em ledger auditável no MySQL do compose.
   `composer require` aqui — o usuário roda `composer install` para
   materializar o `vendor/` e atualizar o `composer.lock`).
 - `projects/example-app` não é tocado.
+- `.env.example` do projeto também é atualizado com os mesmos valores de
+  banco (para reprodutibilidade), mantendo `.env` fora do controle de
+  versão (já ignorado pelo `.gitignore` padrão do Laravel).
 
 ## Arquitetura
 
@@ -211,8 +212,8 @@ flash/validation errors nas rotas web:
   duplicado, não autorizado), extrato paginado, e um teste de concorrência
   simulando duas transferências simultâneas sobre a mesma wallet
   (verificando que o lock evita saldo inconsistente).
-- Rodados via `php artisan test` dentro do container (o usuário executa e
-  reporta falhas).
+- Rodados via `php artisan test` dentro do container (`docker compose exec
+  php ...`) durante a implementação, para validar antes da entrega.
 
 ## Documentação
 
@@ -226,13 +227,9 @@ flash/validation errors nas rotas web:
 
 ## Riscos / decisões em aberto
 
-- Sem execução local de Docker/PHP, não há como validar sintaxe/testes
-  antes da entrega — mitigado por escrita cuidadosa e instruções claras de
-  verificação para o usuário rodar (`docker-compose build && up -d`,
-  depois `composer install`, `artisan migrate`, `artisan test` dentro do
-  container `webdev-php`).
-- A raiz do repositório pai é somente-leitura neste ambiente; as 3
-  alterações de infraestrutura serão entregues como texto pronto para o
-  usuário aplicar manualmente (não como diffs de arquivo já commitados).
 - `projects/example-app` fica intocado; se não for mais necessário, pode
   ser removido depois, fora do escopo desta entrega.
+- O container `db` do compose expõe a porta `3308` no host, mas dentro da
+  rede Docker (`web-dev`) o MySQL é acessado pela porta interna `3306` —
+  atenção pra não confundir os dois valores ao configurar `DB_PORT` no
+  `.env` do Laravel.
