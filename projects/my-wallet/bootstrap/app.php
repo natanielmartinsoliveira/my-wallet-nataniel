@@ -44,4 +44,16 @@ return Application::configure(basePath: dirname(__DIR__))
             'message' => $e->getMessage(),
             'error_code' => 'unauthorized_reversal',
         ], 403));
+
+        // Deviation from brief: Laravel's ExceptionHandler::prepareException() unconditionally
+        // converts AuthorizationException (when no explicit status is set, which is the case
+        // for $this->authorize() policy failures) into AccessDeniedHttpException *before* any
+        // custom render() callback is consulted. A callback typed on AuthorizationException
+        // itself is therefore unreachable dead code. Rendering on AccessDeniedHttpException is
+        // the type that actually reaches renderViaCallbacks() and is Laravel's documented way
+        // to customize authorization-failure responses.
+        $exceptions->render(fn (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException $e) => response()->json([
+            'message' => $e->getMessage(),
+            'error_code' => 'unauthorized_reversal',
+        ], 403));
     })->create();
