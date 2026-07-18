@@ -47,10 +47,9 @@ RUN apt-get update \
 
 
 #RUN pear clear-cache
-#RUN pecl install -f sqlsrv 
+#RUN pecl install -f sqlsrv
 #RUN pecl install -f pdo_sqlsrv
-
-RUN docker-php-ext-enable sqlsrv pdo_sqlsrv
+#RUN docker-php-ext-enable sqlsrv pdo_sqlsrv
 
 RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
