@@ -57,6 +57,30 @@ class ReverseTransactionTest extends TestCase
         (new ReverseTransaction())->execute($deposit->fresh(), $user);
     }
 
+    public function test_it_rejects_a_racing_second_reversal_that_already_passed_the_pre_lock_status_check(): void
+    {
+        // Simulates two concurrent reversal requests: both fetch the transaction
+        // (and both see status === completed) before either one enters the locked
+        // DB::transaction(). The first call reverses successfully; the second call
+        // reuses its own stale-but-pre-fetched Transaction instance, so it must be
+        // the fresh, lockForUpdate()'d read inside execute() — not the in-memory
+        // status of the instance passed in — that catches the double reversal.
+        $user = User::factory()->has(Wallet::factory(['balance' => '0.00']))->create();
+        $deposit = (new DepositMoney())->execute($user->wallet, '20.00');
+
+        $requestA = Transaction::find($deposit->id);
+        $requestB = Transaction::find($deposit->id);
+
+        $this->assertSame(Transaction::STATUS_COMPLETED, $requestA->status);
+        $this->assertSame(Transaction::STATUS_COMPLETED, $requestB->status);
+
+        (new ReverseTransaction())->execute($requestA, $user);
+
+        $this->expectException(TransactionAlreadyReversedException::class);
+
+        (new ReverseTransaction())->execute($requestB, $user);
+    }
+
     public function test_it_rejects_reversal_by_a_non_participant(): void
     {
         $user = User::factory()->has(Wallet::factory(['balance' => '0.00']))->create();
