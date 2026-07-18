@@ -52,8 +52,21 @@ return Application::configure(basePath: dirname(__DIR__))
         // itself is therefore unreachable dead code. Rendering on AccessDeniedHttpException is
         // the type that actually reaches renderViaCallbacks() and is Laravel's documented way
         // to customize authorization-failure responses.
-        $exceptions->render(fn (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException $e) => response()->json([
-            'message' => $e->getMessage(),
-            'error_code' => 'unauthorized_reversal',
-        ], 403));
+        //
+        // This callback is shared by every policy denial that reaches an AccessDeniedHttpException
+        // (TransactionPolicy::reverse, WalletPolicy::operate, ...), not just reversals, so:
+        //  - it only produces JSON for requests that actually expect JSON (returning null falls
+        //    through to Laravel's default rendering, e.g. a proper 403 page for web requests such
+        //    as DashboardController::reverse's un-caught $this->authorize() call), and
+        //  - the error_code is the generic 'forbidden', not reversal-specific.
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException $e, \Illuminate\Http\Request $request) {
+            if (! $request->expectsJson()) {
+                return null;
+            }
+
+            return response()->json([
+                'message' => $e->getMessage(),
+                'error_code' => 'forbidden',
+            ], 403);
+        });
     })->create();

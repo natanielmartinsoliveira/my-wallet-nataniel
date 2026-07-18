@@ -68,7 +68,7 @@ class TransactionReversalTest extends TestCase
 
         $response = $this->actingAs($stranger, 'sanctum')->postJson("/api/transactions/{$transactionId}/reverse");
 
-        $response->assertStatus(403)->assertJson(['error_code' => 'unauthorized_reversal']);
+        $response->assertStatus(403)->assertJson(['error_code' => 'forbidden']);
     }
 
     public function test_reversal_requires_authentication(): void
