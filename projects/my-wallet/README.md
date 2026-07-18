@@ -1,59 +1,77 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Carteira Financeira
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+API REST (+ telas web mínimas) de carteira financeira: cadastro, login,
+depósito, transferência e estorno, com saldo apoiado por um ledger de
+lançamentos auditável.
 
-## About Laravel
+## Rodando localmente
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+A partir da raiz do repositório pai (`teste-dev-php`):
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+```bash
+docker-compose build
+docker-compose up -d
+docker-compose exec php bash
+```
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Dentro do container:
 
-## Learning Laravel
+```bash
+cd /var/www/projects/my-wallet
+php artisan migrate
+php artisan test
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+A aplicação fica disponível em `http://localhost:8082`.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Arquitetura
 
-## Laravel Sponsors
+- **Controllers** (`app/Http/Controllers`) fazem só tradução HTTP e
+  validação (Form Requests) — nenhuma regra de negócio.
+- **Actions** (`app/Domain/Wallet/Actions`) concentram as regras de
+  negócio financeiras (`RegisterUser`, `DepositMoney`, `TransferMoney`,
+  `ReverseTransaction`), compartilhadas entre a API e as telas web.
+- **Ledger**: cada depósito/transferência/estorno grava uma `transaction`
+  com uma ou mais `transaction_entries` assinadas (crédito positivo,
+  débito negativo). `wallets.balance` é um cache sempre reconstruível a
+  partir da soma das entries. Estornar nunca edita histórico — cria uma
+  nova transação com as entries invertidas.
+- **Exceptions de domínio** (`app/Domain/Wallet/Exceptions`) são mapeadas
+  centralmente em `bootstrap/app.php` para respostas JSON
+  `{"message": ..., "error_code": ...}`.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Endpoints
 
-### Premium Partners
+| Método | Rota | Auth | Descrição |
+|---|---|---|---|
+| POST | `/api/register` | — | Cria usuário + carteira (saldo 0), retorna token |
+| POST | `/api/login` | — | Retorna token Sanctum |
+| POST | `/api/logout` | Bearer | Revoga o token atual |
+| GET | `/api/wallet` | Bearer | Saldo atual |
+| GET | `/api/wallet/transactions` | Bearer | Extrato paginado |
+| POST | `/api/wallet/deposit` | Bearer | `{amount}` — deposita |
+| POST | `/api/wallet/transfer` | Bearer | `{to_email, amount}` — transfere |
+| POST | `/api/transactions/{id}/reverse` | Bearer | Estorna uma transação da qual o usuário participa |
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Exemplo de fluxo via curl:
 
-## Contributing
+```bash
+curl -X POST http://localhost:8082/api/register \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -d '{"name":"Ada","email":"ada@example.com","password":"password123"}'
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+curl -X POST http://localhost:8082/api/wallet/deposit \
+  -H "Accept: application/json" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" -d '{"amount":"50.00"}'
+```
 
-## Code of Conduct
+Telas web equivalentes em `/register`, `/login` e `/dashboard`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Testes
 
-## Security Vulnerabilities
+```bash
+php artisan test
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Roda contra SQLite em memória (configurado em `phpunit.xml`), sem
+dependência do MySQL do Docker.
