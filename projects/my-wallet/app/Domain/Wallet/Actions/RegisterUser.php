@@ -5,17 +5,19 @@ namespace App\Domain\Wallet\Actions;
 use App\Models\User;
 use App\Models\Wallet;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 class RegisterUser
 {
     public function execute(string $name, string $email, string $password): User
     {
         return DB::transaction(function () use ($name, $email, $password) {
+            // The 'password' cast on User ('hashed') applies Hash::make() itself, and
+            // guards against double-hashing via Hash::isHashed(), so the raw password
+            // is passed straight through here.
             $user = User::create([
                 'name' => $name,
                 'email' => $email,
-                'password' => Hash::make($password),
+                'password' => $password,
             ]);
 
             Wallet::create([

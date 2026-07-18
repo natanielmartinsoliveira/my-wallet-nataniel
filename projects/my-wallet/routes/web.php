@@ -7,10 +7,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect('/login'));
 
+Route::get('/register', [RegisterController::class, 'create']);
+Route::get('/login', [LoginController::class, 'create'])->name('login');
+
 Route::middleware('throttle:6,1')->group(function () {
-    Route::get('/register', [RegisterController::class, 'create']);
     Route::post('/register', [RegisterController::class, 'store']);
-    Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store']);
 });
 
