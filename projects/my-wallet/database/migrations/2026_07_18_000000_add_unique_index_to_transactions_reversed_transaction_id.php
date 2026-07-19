@@ -8,10 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Database-level backstop for the reversal-locking fix in ReverseTransaction:
-        // a transaction can be the target of at most one reversal. NULL values (the
-        // common case, since most transactions are never reversed) are unaffected —
-        // both MySQL and SQLite allow multiple NULLs in a unique index.
+        // Cada transacao pode estar vinculada a apenas um estorno.
         Schema::table('transactions', function (Blueprint $table) {
             $table->unique('reversed_transaction_id');
         });

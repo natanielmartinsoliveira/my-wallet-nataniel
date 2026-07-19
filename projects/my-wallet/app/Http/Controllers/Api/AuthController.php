@@ -49,11 +49,7 @@ class AuthController extends Controller
     {
         $request->user()->currentAccessToken()->delete();
 
-        // Illuminate\Auth\RequestGuard caches the resolved user on the guard
-        // instance for the lifetime of the container. Without clearing it,
-        // the revoked token would keep authenticating for any further
-        // request handled by this same process (e.g. subsequent requests
-        // within a single test, or on a long-lived Octane worker).
+        // Limpa o usuario armazenado pelo guard apos revogar o token.
         Auth::guard('sanctum')->forgetUser();
 
         return response()->json(['message' => 'Logout realizado com sucesso.']);

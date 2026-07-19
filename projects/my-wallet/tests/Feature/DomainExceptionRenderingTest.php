@@ -47,14 +47,7 @@ class DomainExceptionRenderingTest extends TestCase
             ->assertJson(['message' => 'Sem permissão.', 'error_code' => 'unauthorized_reversal']);
     }
 
-    /**
-     * AccessDeniedHttpException is what Laravel actually delivers to render() callbacks for
-     * every $this->authorize() policy denial (TransactionPolicy::reverse, WalletPolicy::operate,
-     * ...), not just transaction reversals. This test hits the render mapping directly, the same
-     * way the tests above do, rather than through a specific policy/controller, since a user can
-     * only ever act on their own wallet via $request->user()->wallet in the routes as written,
-     * making a genuine WalletPolicy denial unreachable through the real HTTP routes.
-     */
+    /** Verifica o formato JSON devolvido quando uma policy bloqueia a operacao. */
     public function test_access_denied_renders_as_json_with_generic_forbidden_code_for_json_requests(): void
     {
         Route::get('/__test/access-denied', function () {

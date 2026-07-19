@@ -25,12 +25,7 @@ class ReverseTransaction
         }
 
         return DB::transaction(function () use ($transaction, $requester) {
-            // Re-read and lock the transaction row inside the DB transaction rather than
-            // trusting the route-model-bound $transaction instance's in-memory status.
-            // Two concurrent reversal requests can both pass the type/participant guards
-            // above (which don't depend on concurrent mutation of `status`) with a
-            // pre-lock copy that still shows STATUS_COMPLETED; only a fresh, locked read
-            // here can correctly detect that the other request already reversed it.
+            // A releitura com lock impede dois estornos simultaneos.
             $locked = Transaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
 
             if ($locked->status === Transaction::STATUS_REVERSED) {

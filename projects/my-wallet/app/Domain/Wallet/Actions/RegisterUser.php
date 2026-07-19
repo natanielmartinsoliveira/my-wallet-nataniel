@@ -11,9 +11,7 @@ class RegisterUser
     public function execute(string $name, string $email, string $password): User
     {
         return DB::transaction(function () use ($name, $email, $password) {
-            // The 'password' cast on User ('hashed') applies Hash::make() itself, and
-            // guards against double-hashing via Hash::isHashed(), so the raw password
-            // is passed straight through here.
+            // O cast "hashed" do model cuida da senha.
             $user = User::create([
                 'name' => $name,
                 'email' => $email,

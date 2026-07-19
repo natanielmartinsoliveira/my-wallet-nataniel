@@ -36,7 +36,7 @@ class ReverseTransactionTest extends TestCase
         $receiver = User::factory()->has(Wallet::factory(['balance' => '0.00']))->create();
         $transfer = (new TransferMoney())->execute($sender->wallet, $receiver->wallet, '50.00', $sender);
 
-        // Receiver already spent part of it before the reversal is requested.
+        // O destinatario gastou parte do valor antes do estorno.
         (new TransferMoney())->execute($receiver->wallet->fresh(), $sender->wallet->fresh(), '30.00', $receiver);
 
         $reversal = (new ReverseTransaction())->execute($transfer, $sender);
@@ -59,12 +59,7 @@ class ReverseTransactionTest extends TestCase
 
     public function test_it_rejects_a_racing_second_reversal_that_already_passed_the_pre_lock_status_check(): void
     {
-        // Simulates two concurrent reversal requests: both fetch the transaction
-        // (and both see status === completed) before either one enters the locked
-        // DB::transaction(). The first call reverses successfully; the second call
-        // reuses its own stale-but-pre-fetched Transaction instance, so it must be
-        // the fresh, lockForUpdate()'d read inside execute() — not the in-memory
-        // status of the instance passed in — that catches the double reversal.
+        // Simula duas solicitacoes concorrentes usando instancias desatualizadas.
         $user = User::factory()->has(Wallet::factory(['balance' => '0.00']))->create();
         $deposit = (new DepositMoney())->execute($user->wallet, '20.00');
 

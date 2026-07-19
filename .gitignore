@@ -1,0 +1,14 @@
+.claude/
+.superpowers/
+docs/superpowers/
+
+confs/mysql_db/
+confs/ssl/
+
+projects/example-app/
+
+projects/*/.env
+projects/*/vendor/
+projects/*/node_modules/
+projects/*/storage/logs/*.log
+projects/*/.phpunit.result.cache
