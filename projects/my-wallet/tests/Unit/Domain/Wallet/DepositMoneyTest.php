@@ -16,7 +16,7 @@ class DepositMoneyTest extends TestCase
     {
         $wallet = Wallet::factory()->create(['balance' => '10.00']);
 
-        $transaction = (new DepositMoney())->execute($wallet, '5.50');
+        $transaction = (new DepositMoney)->execute($wallet, '5.50');
 
         $this->assertSame(Transaction::TYPE_DEPOSIT, $transaction->type);
         $this->assertSame('15.50', $wallet->fresh()->balance);
@@ -28,7 +28,7 @@ class DepositMoneyTest extends TestCase
     {
         $wallet = Wallet::factory()->create(['balance' => '-20.00']);
 
-        (new DepositMoney())->execute($wallet, '5.00');
+        (new DepositMoney)->execute($wallet, '5.00');
 
         $this->assertSame('-15.00', $wallet->fresh()->balance);
     }

@@ -20,7 +20,7 @@ class TransferMoneyTest extends TestCase
         $sender = User::factory()->has(Wallet::factory(['balance' => '100.00']))->create();
         $receiver = User::factory()->has(Wallet::factory(['balance' => '10.00']))->create();
 
-        $transaction = (new TransferMoney())->execute($sender->wallet, $receiver->wallet, '30.00', $sender);
+        $transaction = (new TransferMoney)->execute($sender->wallet, $receiver->wallet, '30.00', $sender);
 
         $this->assertSame(Transaction::TYPE_TRANSFER, $transaction->type);
         $this->assertSame('70.00', $sender->wallet->fresh()->balance);
@@ -35,7 +35,7 @@ class TransferMoneyTest extends TestCase
 
         $this->expectException(InsufficientBalanceException::class);
 
-        (new TransferMoney())->execute($sender->wallet, $receiver->wallet, '30.00', $sender);
+        (new TransferMoney)->execute($sender->wallet, $receiver->wallet, '30.00', $sender);
 
         $this->assertSame('10.00', $sender->wallet->fresh()->balance);
     }
@@ -46,7 +46,7 @@ class TransferMoneyTest extends TestCase
 
         $this->expectException(SelfTransferException::class);
 
-        (new TransferMoney())->execute($user->wallet, $user->wallet, '10.00', $user);
+        (new TransferMoney)->execute($user->wallet, $user->wallet, '10.00', $user);
     }
 
     public function test_two_sequential_transfers_cannot_overdraw_the_wallet(): void
@@ -55,10 +55,10 @@ class TransferMoneyTest extends TestCase
         $receiverA = User::factory()->has(Wallet::factory(['balance' => '0.00']))->create();
         $receiverB = User::factory()->has(Wallet::factory(['balance' => '0.00']))->create();
 
-        (new TransferMoney())->execute($sender->wallet, $receiverA->wallet, '40.00', $sender);
+        (new TransferMoney)->execute($sender->wallet, $receiverA->wallet, '40.00', $sender);
 
         $this->expectException(InsufficientBalanceException::class);
 
-        (new TransferMoney())->execute($sender->wallet->fresh(), $receiverB->wallet, '40.00', $sender);
+        (new TransferMoney)->execute($sender->wallet->fresh(), $receiverB->wallet, '40.00', $sender);
     }
 }

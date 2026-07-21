@@ -2,6 +2,4 @@
 
 namespace App\Domain\Wallet\Exceptions;
 
-class NonReversibleTransactionException extends \RuntimeException
-{
-}
+class NonReversibleTransactionException extends \RuntimeException {}

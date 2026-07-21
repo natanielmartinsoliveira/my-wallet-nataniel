@@ -21,6 +21,12 @@ A aplicação ficará disponível em [http://localhost:8082](http://localhost:80
 
 A documentação interativa da API fica disponível em [http://localhost:8082/api/documentation](http://localhost:8082/api/documentation). Use o botão **Authorize** para informar o token retornado pelo cadastro ou login.
 
+Arquivos de documentação:
+
+- [Especificação OpenAPI (JSON)](projects/my-wallet/storage/api-docs/api-docs.json)
+- [Coleção Postman](projects/my-wallet/docs/wallet.postman_collection.json)
+- [Documentação técnica da aplicação](projects/my-wallet/README.md)
+
 ## Testes
 
 ```bash
@@ -32,5 +38,3 @@ Para encerrar o ambiente:
 ```bash
 docker compose down
 ```
-
-Os detalhes da arquitetura e dos endpoints estão em [`projects/my-wallet/README.md`](projects/my-wallet/README.md).

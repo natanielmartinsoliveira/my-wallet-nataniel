@@ -36,7 +36,10 @@ Para gerar novamente o arquivo OpenAPI após alterar a documentação:
 php artisan l5-swagger:generate
 ```
 
-A coleção Postman também está disponível em `docs/wallet.postman_collection.json`.
+Arquivos disponíveis no repositório:
+
+- [Especificação OpenAPI](storage/api-docs/api-docs.json)
+- [Coleção Postman](docs/wallet.postman_collection.json)
 
 ## Arquitetura
 
@@ -53,6 +56,31 @@ A coleção Postman também está disponível em `docs/wallet.postman_collection
 - **Exceptions de domínio** (`app/Domain/Wallet/Exceptions`) são mapeadas
   centralmente em `bootstrap/app.php` para respostas JSON
   `{"message": ..., "error_code": ...}`.
+
+## Qualidade e segurança
+
+- **Autenticação e autorização**: a API utiliza tokens do Laravel Sanctum.
+  Operações financeiras exigem autenticação e passam por policies que limitam
+  o acesso à própria carteira ou às transações das quais o usuário participa.
+- **Validação**: os dados de entrada são tratados por Form Requests. Cadastro e
+  login possuem rate limit para reduzir tentativas abusivas.
+- **Consistência financeira**: depósitos, transferências e estornos são
+  executados em transações de banco. As carteiras são bloqueadas com
+  `lockForUpdate()` antes da alteração do saldo, evitando condições de corrida.
+- **Rastreabilidade**: o saldo é apoiado por um ledger imutável. Estornos criam
+  lançamentos inversos em vez de editar o histórico original.
+- **Tratamento de erros**: exceções de domínio são convertidas em respostas com
+  status HTTP e `error_code` estável. Erros de validação seguem o formato do
+  Laravel.
+- **Separação de responsabilidades**: controllers cuidam do protocolo HTTP,
+  Form Requests validam entradas, policies autorizam ações e classes em
+  `app/Domain/Wallet/Actions` implementam os casos de uso.
+- **Padrões e SOLID**: a aplicação usa Action, Policy e Dependency Injection.
+  Os casos de uso são pequenos e compartilhados entre API e interface web,
+  evitando duplicação das regras financeiras.
+- **Modelagem**: cada usuário possui uma única carteira. Transações possuem
+  lançamentos assinados, participantes, tipo, status e referência para o
+  estorno original. Chaves estrangeiras e índice único protegem as relações.
 
 ## Endpoints
 

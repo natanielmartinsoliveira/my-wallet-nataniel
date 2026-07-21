@@ -2,6 +2,4 @@
 
 namespace App\Domain\Wallet\Exceptions;
 
-class SelfTransferException extends \RuntimeException
-{
-}
+class SelfTransferException extends \RuntimeException {}

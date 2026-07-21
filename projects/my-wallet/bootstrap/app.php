@@ -8,6 +8,8 @@ use App\Domain\Wallet\Exceptions\UnauthorizedReversalException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -45,21 +47,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'error_code' => 'unauthorized_reversal',
         ], 403));
 
-        // Deviation from brief: Laravel's ExceptionHandler::prepareException() unconditionally
-        // converts AuthorizationException (when no explicit status is set, which is the case
-        // for $this->authorize() policy failures) into AccessDeniedHttpException *before* any
-        // custom render() callback is consulted. A callback typed on AuthorizationException
-        // itself is therefore unreachable dead code. Rendering on AccessDeniedHttpException is
-        // the type that actually reaches renderViaCallbacks() and is Laravel's documented way
-        // to customize authorization-failure responses.
-        //
-        // This callback is shared by every policy denial that reaches an AccessDeniedHttpException
-        // (TransactionPolicy::reverse, WalletPolicy::operate, ...), not just reversals, so:
-        //  - it only produces JSON for requests that actually expect JSON (returning null falls
-        //    through to Laravel's default rendering, e.g. a proper 403 page for web requests such
-        //    as DashboardController::reverse's un-caught $this->authorize() call), and
-        //  - the error_code is the generic 'forbidden', not reversal-specific.
-        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException $e, \Illuminate\Http\Request $request) {
+        // Mantém as respostas de autorização consistentes para clientes da API.
+        $exceptions->render(function (AccessDeniedHttpException $e, Request $request) {
             if (! $request->expectsJson()) {
                 return null;
             }

@@ -2,6 +2,4 @@
 
 namespace App\Domain\Wallet\Exceptions;
 
-class TransactionAlreadyReversedException extends \RuntimeException
-{
-}
+class TransactionAlreadyReversedException extends \RuntimeException {}
