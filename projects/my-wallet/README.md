@@ -9,9 +9,9 @@ lançamentos auditável.
 A partir da raiz do repositório pai (`teste-dev-php`):
 
 ```bash
-docker-compose build
-docker-compose up -d
-docker-compose exec php bash
+docker compose build
+docker compose up -d
+docker compose exec php bash
 ```
 
 Dentro do container:
@@ -23,6 +23,20 @@ php artisan test
 ```
 
 A aplicação fica disponível em `http://localhost:8082`.
+
+## Documentação da API
+
+O Swagger UI fica disponível em `http://localhost:8082/api/documentation`.
+Para testar rotas protegidas, faça cadastro ou login, copie o token retornado e
+informe-o no botão **Authorize**.
+
+Para gerar novamente o arquivo OpenAPI após alterar a documentação:
+
+```bash
+php artisan l5-swagger:generate
+```
+
+A coleção Postman também está disponível em `docs/wallet.postman_collection.json`.
 
 ## Arquitetura
 

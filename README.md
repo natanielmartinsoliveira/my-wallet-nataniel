@@ -19,6 +19,8 @@ docker compose exec -w /var/www/projects/my-wallet php php artisan migrate
 
 A aplicação ficará disponível em [http://localhost:8082](http://localhost:8082).
 
+A documentação interativa da API fica disponível em [http://localhost:8082/api/documentation](http://localhost:8082/api/documentation). Use o botão **Authorize** para informar o token retornado pelo cadastro ou login.
+
 ## Testes
 
 ```bash
